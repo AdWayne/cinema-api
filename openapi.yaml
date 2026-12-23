@@ -1,0 +1,418 @@
+openapi: 3.0.3
+info:
+  title: Cinema API — REST API кинотеатра
+  version: 1.0.0
+  description: |
+    Веб-сервис кинотеатра для интеграции с «1С:Предприятие 8.3». Формат данных — JSON.
+
+    Все адреса `/api/...` требуют заголовок `X-API-Key`.
+    Нажмите **Authorize**, введите ключ и используйте **Try it out**.
+    Первый запрос после простоя сервера может идти до минуты.
+servers:
+  - url: https://cinema-api-bkcz.onrender.com
+    description: Render (рабочий сервер)
+  - url: http://localhost:3000
+    description: Локальный запуск
+security:
+  - ApiKey: []
+tags:
+  - name: Служебные
+  - name: Фильмы
+  - name: Залы
+  - name: Сеансы
+  - name: Билеты
+  - name: Статистика
+
+paths:
+  /:
+    get:
+      tags: [Служебные]
+      summary: Информация о сервисе
+      security: []
+      responses:
+        '200': { description: Название, состояние и список разделов }
+  /health:
+    get:
+      tags: [Служебные]
+      summary: Проверка работоспособности
+      security: []
+      responses:
+        '200':
+          description: Сервис работает
+          content:
+            application/json:
+              example: { status: ok, time: '2026-12-23T10:00:00.000Z' }
+
+  /api/films:
+    get:
+      tags: [Фильмы]
+      summary: Список фильмов
+      responses:
+        '200':
+          description: Массив фильмов
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Film' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Фильмы]
+      summary: Добавить фильм
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FilmInput' }
+      responses:
+        '201':
+          description: Фильм создан
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Film' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/films/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    get:
+      tags: [Фильмы]
+      summary: Один фильм
+      responses:
+        '200':
+          description: Фильм
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Film' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Фильмы]
+      summary: Изменить фильм
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FilmInput' }
+      responses:
+        '200':
+          description: Фильм изменён
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Film' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Фильмы]
+      summary: Удалить фильм
+      responses:
+        '204': { description: Удалено }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/halls:
+    get:
+      tags: [Залы]
+      summary: Список залов
+      responses:
+        '200':
+          description: Массив залов
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Hall' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Залы]
+      summary: Добавить зал
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HallInput' }
+      responses:
+        '201':
+          description: Зал создан
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Hall' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/halls/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    get:
+      tags: [Залы]
+      summary: Один зал
+      responses:
+        '200':
+          description: Зал
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Hall' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Залы]
+      summary: Изменить зал
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HallInput' }
+      responses:
+        '200':
+          description: Зал изменён
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Hall' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Залы]
+      summary: Удалить зал
+      responses:
+        '204': { description: Удалено }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/sessions:
+    get:
+      tags: [Сеансы]
+      summary: Список сеансов
+      responses:
+        '200':
+          description: Массив сеансов
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Session' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Сеансы]
+      summary: Добавить сеанс
+      description: Фильм и зал должны существовать, дата должна быть корректной.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SessionInput' }
+      responses:
+        '201':
+          description: Сеанс создан
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/sessions/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    get:
+      tags: [Сеансы]
+      summary: Один сеанс
+      responses:
+        '200':
+          description: Сеанс
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Сеансы]
+      summary: Изменить сеанс
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SessionInput' }
+      responses:
+        '200':
+          description: Сеанс изменён
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Сеансы]
+      summary: Удалить сеанс
+      responses:
+        '204': { description: Удалено }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/sessions/{id}/availability:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    get:
+      tags: [Сеансы]
+      summary: Свободные места на сеансе
+      responses:
+        '200':
+          description: Всего, продано и свободно
+          content:
+            application/json:
+              example: { sessionId: 1, seats: 120, sold: 2, free: 118 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/tickets:
+    get:
+      tags: [Билеты]
+      summary: Список билетов
+      parameters:
+        - name: sessionId
+          in: query
+          required: false
+          description: Только билеты этого сеанса
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Массив билетов
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Ticket' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Билеты]
+      summary: Продать билет
+      description: |
+        Занятое место продать нельзя (409). Если билет с таким `externalId` уже есть,
+        возвращается он же (200), и дубль не создаётся.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TicketInput' }
+      responses:
+        '200':
+          description: Повторный запрос с тем же externalId
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ticket' }
+        '201':
+          description: Билет продан
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ticket' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Место занято или свободных мест нет
+          content:
+            application/json:
+              example: { error: Место 1-1 уже занято }
+  /api/tickets/{id}/refund:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    post:
+      tags: [Билеты]
+      summary: Вернуть билет
+      description: Место снова становится свободным.
+      responses:
+        '200':
+          description: Билет с refunded = true
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ticket' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/stats:
+    get:
+      tags: [Статистика]
+      summary: Продано билетов и выручка (без возвращённых)
+      responses:
+        '200':
+          description: Сводка
+          content:
+            application/json:
+              example: { ticketsSold: 2, revenue: 7000 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+components:
+  securitySchemes:
+    ApiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, example: 1 }
+  responses:
+    Unauthorized:
+      description: Неверный или отсутствует X-API-Key
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    BadRequest:
+      description: Не заполнено обязательное поле или неверное значение
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Не найдено
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+    FilmInput:
+      type: object
+      required: [title, durationMin]
+      properties:
+        title: { type: string, example: Дюна }
+        genre: { type: string, example: Фантастика }
+        durationMin: { type: integer, example: 155 }
+        ageLimit: { type: integer, example: 12 }
+        rating: { type: number, example: 8.1 }
+    Film:
+      allOf:
+        - { type: object, properties: { id: { type: integer, example: 5 } } }
+        - { $ref: '#/components/schemas/FilmInput' }
+    HallInput:
+      type: object
+      required: [name, seats]
+      properties:
+        name: { type: string, example: Зал 3 }
+        seats: { type: integer, example: 60 }
+    Hall:
+      allOf:
+        - { type: object, properties: { id: { type: integer, example: 3 } } }
+        - { $ref: '#/components/schemas/HallInput' }
+    SessionInput:
+      type: object
+      required: [filmId, hallId, startTime, price]
+      properties:
+        filmId: { type: integer, example: 1 }
+        hallId: { type: integer, example: 1 }
+        startTime: { type: string, example: '2026-12-24T19:00:00' }
+        price: { type: number, example: 3000 }
+    Session:
+      allOf:
+        - { type: object, properties: { id: { type: integer, example: 4 } } }
+        - { $ref: '#/components/schemas/SessionInput' }
+    TicketInput:
+      type: object
+      required: [sessionId, seat]
+      properties:
+        sessionId: { type: integer, example: 1 }
+        seat: { type: string, example: 1-5, description: Ряд-место }
+        customer: { type: string, example: Тестовый клиент }
+        externalId: { type: string, example: swagger-test-1, description: Идентификатор документа 1С }
+    Ticket:
+      type: object
+      properties:
+        id: { type: integer }
+        sessionId: { type: integer }
+        seat: { type: string }
+        customer: { type: string }
+        price: { type: number }
+        externalId: { type: string, nullable: true }
+        refunded: { type: boolean }
+        createdAt: { type: string, format: date-time }

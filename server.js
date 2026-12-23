@@ -45,6 +45,17 @@ app.use(express.json());
 // --- Авторизация по ключу (кроме /health и корня) ---
 app.get('/', (req, res) => res.json({ service: 'cinema-api', status: 'ok', docs: '/api/films, /api/halls, /api/sessions, /api/tickets' }));
 app.get('/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
+// --- Документация Swagger (открыта без ключа) ---
+app.get('/openapi.yaml', (req, res) => res.type('text/yaml; charset=utf-8').sendFile(path.join(__dirname, 'openapi.yaml')));
+app.get('/docs', (req, res) => res.type('html').send(`<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Cinema API — документация</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css"></head>
+<body><div id="swagger"></div>
+<script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+<script>SwaggerUIBundle({ url: '/openapi.yaml', dom_id: '#swagger' });</script>
+</body></html>`));
+
 app.use('/api', (req, res, next) => {
   if (req.get('X-API-Key') !== API_KEY) return res.status(401).json({ error: 'Неверный или отсутствует X-API-Key' });
   next();
